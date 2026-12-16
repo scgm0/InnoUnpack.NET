@@ -396,6 +396,10 @@ public sealed class InnoHeader {
 			raw.InfoAfter = reader.ReadStringBytes();
 		}
 
+		if (v is { Ge521: true, Lt5310: true }) {
+			_ = reader.ReadStringBytes(); // SignedUninstallerSignature
+		}
+
 		if (v.Ge525) {
 			raw.CompiledCode = reader.ReadStringBytes();
 		}
@@ -596,6 +600,11 @@ public sealed class InnoHeader {
 				InnoArchitecture.Ia64;
 		}
 
+		if (v is { Ge521: true, Lt5310: true }) {
+			_ = reader.ReadUInt32(); // SignedUninstallerOrigSize
+			_ = reader.ReadUInt32(); // SignedUninstallerHdrChecksum
+		}
+
 		if (v.Ge533) {
 			raw.DisableDirPage = (InnoAutoBool)reader.ReadByte();
 			raw.DisableProgramGroupPage = (InnoAutoBool)reader.ReadByte();
@@ -607,9 +616,9 @@ public sealed class InnoHeader {
 			raw.UninstallDisplaySize = reader.ReadUInt32();
 		}
 
-		// BlackBox 变体：多余 1 字节
-		if (version is { Major: 5, Minor: 3, Patch: 10, Revision: 1 } or { Major: 5, Minor: 4, Patch: 2, Revision: 1 } or
-			{ Major: 5, Minor: 5, Patch: 0, Revision: 1 }) {
+		// BlackBox / ResTools 变体：多余 1 字节
+		if (version is { Major: 5, Minor: 3, Patch: 9, Revision: 1 } or { Major: 5, Minor: 3, Patch: 10, Revision: 1 } or
+			{ Major: 5, Minor: 4, Patch: 2, Revision: 1 } or { Major: 5, Minor: 5, Patch: 0, Revision: 1 }) {
 			reader.ReadByte();
 		}
 

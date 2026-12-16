@@ -473,7 +473,9 @@ sealed class Lzma1Decoder {
 					return false;
 				}
 
-				bufLimit = _inLen; // 只解码一个符号，允许使用全部剩余输入
+				// Exactly one symbol (DecodeReal is a do-while). _inLen here would decode on past the previewed
+				// symbol and fail the consumed == preview check below, dropping the tail of the stream.
+				bufLimit = _inPos;
 			}
 		} else {
 			bufLimit = _inPos + (_inLen - _inPos - RequiredInputMax);
