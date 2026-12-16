@@ -63,12 +63,19 @@ static class InnoVersionParser {
 		"Inno Setup Setup Data (5.3.8) (u)",
 		"Inno Setup Setup Data (5.3.9)",
 		"Inno Setup Setup Data (5.3.9) (u)",
+		"Inno Setup Setup Data (5.3.9)", // ResTools
 		"Inno Setup Setup Data (5.3.10)",
 		"Inno Setup Setup Data (5.3.10) (u)",
+		"Inno Setup Setup Data (5.3.10)", // BlackBox
+		"Inno Setup Setup Data (5.3.10) (u)", // BlackBox
 		"Inno Setup Setup Data (5.4.2)",
 		"Inno Setup Setup Data (5.4.2) (u)",
+		"Inno Setup Setup Data (5.4.2)", // BlackBox
+		"Inno Setup Setup Data (5.4.2) (u)", // BlackBox
 		"Inno Setup Setup Data (5.5.0)",
 		"Inno Setup Setup Data (5.5.0) (u)",
+		"Inno Setup Setup Data (5.5.0)", // BlackBox
+		"Inno Setup Setup Data (5.5.0) (u)", // BlackBox
 		"Inno Setup Setup Data (5.5.6)",
 		"Inno Setup Setup Data (5.5.6) (u)",
 		"Inno Setup Setup Data (5.5.7)",
@@ -97,7 +104,10 @@ static class InnoVersionParser {
 		"Inno Setup Setup Data (7.0.0.3)"
 	];
 
-	/// <summary>各已知签名对应的版本元数据。</summary>
+	/// <summary>
+	///     各已知签名对应的版本元数据，与 <see cref="KnownSignatures" /> 一一对应，按版本升序。
+	///     非官方变体与官方版本共用签名，以 D = 1 的行紧随其后：Parse 取首个匹配，变体只由 Next 给出。
+	/// </summary>
 	static private readonly (uint A, uint B, uint C, uint D, bool Unicode, bool Isx, bool Ambiguous)[] KnownVersions = [
 		(4, 0, 0, 0, false, false, false), (4, 0, 1, 0, false, false, false), (4, 0, 3, 0, false, false, false),
 		(4, 0, 5, 0, false, false, false), (4, 0, 9, 0, false, false, false), (4, 0, 10, 0, false, false, false),
@@ -117,13 +127,17 @@ static class InnoVersionParser {
 		(5, 3, 6, 0, false, false, false), (5, 3, 6, 0, true, false, false),
 		(5, 3, 7, 0, false, false, false), (5, 3, 7, 0, true, false, false),
 		(5, 3, 8, 0, false, false, false), (5, 3, 8, 0, true, false, false),
-		(5, 3, 9, 0, false, false, false), (5, 3, 9, 0, true, false, false),
+		(5, 3, 9, 0, false, false, true), (5, 3, 9, 0, true, false, false),
+		(5, 3, 9, 1, false, false, true),
 		(5, 3, 10, 0, false, false, true), (5, 3, 10, 0, true, false, true),
+		(5, 3, 10, 1, false, false, true), (5, 3, 10, 1, true, false, true),
 		(5, 4, 2, 0, false, false, true), (5, 4, 2, 0, true, false, true),
+		(5, 4, 2, 1, false, false, true), (5, 4, 2, 1, true, false, true),
 		(5, 5, 0, 0, false, false, true), (5, 5, 0, 0, true, false, true),
+		(5, 5, 0, 1, false, false, true), (5, 5, 0, 1, true, false, true),
 		(5, 5, 6, 0, false, false, false), (5, 5, 6, 0, true, false, false),
 		(5, 5, 7, 0, false, false, true), (5, 5, 7, 0, true, false, true),
-		(5, 5, 7, 0, true, false, true), (5, 5, 7, 0, true, false, true),
+		(5, 5, 7, 0, true, false, true), (5, 5, 8, 0, true, false, false),
 		(5, 6, 0, 0, false, false, false), (5, 6, 0, 0, true, false, false),
 		(5, 6, 2, 0, false, false, false), (5, 6, 2, 0, true, false, false),
 		(6, 0, 0, 0, true, false, false), (6, 1, 0, 0, true, false, false), (6, 3, 0, 0, true, false, false),
@@ -232,17 +246,15 @@ static class InnoVersionParser {
 	///     版本是否具有歧义（可能对应下一个已知版本），需要渐进解析。
 	/// </summary>
 	public static bool IsAmbiguous(InnoVersion version) {
-		return (version.Major, version.Minor, version.Patch) switch {
-			(1, 3, 21) => true,
-			(2, 0, 1) => true,
-			(3, 0, 3) => true,
-			(4, 2, 3) => true,
-			(5, 3, 10) => true,
-			(5, 4, 2) => true,
-			(5, 5, 0) => true,
-			(5, 5, 7) => true,
-			_ => false
-		};
+		foreach (var (a, b, c, d, unicode, _, ambiguous) in KnownVersions) {
+			if (unicode == version.IsUnicode
+				&& CompareNumeric(a, b, c, d, version.Major, version.Minor, version.Patch, version.Revision) == 0) {
+				return ambiguous;
+			}
+		}
+
+		// Pre-4.0 versions have no table rows.
+		return (version.Major, version.Minor, version.Patch) is (1, 3, 21) or (2, 0, 1) or (3, 0, 3);
 	}
 
 	/// <summary>

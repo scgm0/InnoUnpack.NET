@@ -37,10 +37,11 @@ sealed class ChunkReader : IDisposable {
 		}
 
 
-		// 限制 chunk 数据读取范围（压缩后大小，含加密 salt）
+		// 限制 chunk 数据读取范围：Size 不含魔数，含加密 salt。
+		// Compressed chunks tolerate a short limit (the decoder stops on output size); stored ones do not.
 		RestrictedStream restricted = new(
 			new SliceStream(slices),
-			data.Size - 4);
+			data.Size);
 
 		Stream current = restricted;
 
